@@ -1232,12 +1232,23 @@ function AcademyContentManager(){
   catch(e){setNotice('Image upload failed: '+e.message)}finally{setUploading(false)}
  };
  const importCoursePackage=async(file)=>{
-  if(file){if(!/\.json$/i.test(file.name))return setNotice('Choose a .json file, or paste the complete course package below.');if(file.size>4*1024*1024)return setNotice('Course package is larger than 4 MB. Remove embedded image data and upload images separately.');}
-  const source=file?await file.text():pastedCourseText.trim();if(!source)return setNotice('Paste your complete course JSON or choose a JSON file first.');
-  setSaving(true);setNotice('Checking the complete course package…');
+  if(file&&file.size>4*1024*1024)return setNotice('Course package is larger than 4 MB. Remove embedded image data and upload images separately.');
+  if(file&&!/\.json$/i.test(file.name)&&file.type!=='application/json')return setNotice('Choose a valid .json course package file.');
+  setSaving(true);setNotice(file?'Reading and checking your JSON course package…':'Checking the complete course package…');
   try{
+   let source='';
+   if(file){
+    try{source=await file.text();}
+    catch(readError){source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('The selected JSON file could not be read. Try saving it again as UTF-8 JSON.'));reader.readAsText(file);});}
+   }else source=pastedCourseText.trim();
+   if(!source.trim())throw new Error('The selected file is empty. Choose a JSON file containing the course object and modules, or paste the complete course package.');
    let clean=source.trim().replace(/^\uFEFF/,'').replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
-   let parsed;try{parsed=JSON.parse(clean);}catch{parsed=parseAcademyPastedCourse(source);}
+   let parsed;
+   try{parsed=JSON.parse(clean);}
+   catch(jsonError){
+    try{parsed=parseAcademyPastedCourse(source);}
+    catch(textError){throw new Error('Could not read this course package as JSON or supported structured text. JSON detail: '+jsonError.message);}
+   }
    const course=parsed.course&&typeof parsed.course==='object'?parsed.course:parsed;
    const rawModules=Array.isArray(parsed.modules)?parsed.modules:(Array.isArray(course.modules)?course.modules:(Array.isArray(parsed.curriculum)?parsed.curriculum:[]));
    const title=String(course.title||course.courseTitle||course.name||'').trim();
@@ -1292,8 +1303,9 @@ function AcademyContentManager(){
    setSelectedId(savedCourseId);setIsCreating(false);setCourseForm({title:payload.title,category:payload.category,level:payload.level,summary:payload.summary,icon:'',iconUrl:payload.iconUrl,iconPublicId:payload.iconPublicId});setPastedCourseText('');setSupportingImages([]);setActiveTab('modules');setNotice('SUCCESS — New course created (ID: '+savedCourseId+'): “'+title+'” saved with '+modules.length+' modules, '+modules.reduce((n,m)=>n+m.quiz.length,0)+' assessment questions and '+payload.supportingImages.length+' supporting images.'+(skippedInvalidResources?' '+skippedInvalidResources+' invalid or empty resource link(s) were skipped.':'')+' Review it, then publish when ready.');
   }catch(e){
    const code=e?.code||'';
-   const detail=code==='permission-denied'?' Firebase denied the write: confirm you are signed in with the enabled developer admin account in the admins collection.':code==='resource-exhausted'||/maximum.*size|larger than.*maximum|document.*size/i.test(e?.message||'')?' Firestore document size limit reached; shorten the course package.':'';
-   setNotice('Course was not saved: '+(e?.message||'Unknown error')+detail);
+   const detail=code==='permission-denied'?' Firebase denied the write. Sign in with the Google account whose admins/{uid} record has enabled: true and role: "developer".':code==='unauthenticated'?' Your session has expired. Sign in again with the developer admin account.':code==='resource-exhausted'||/maximum.*size|larger than.*maximum|document.*size/i.test(e?.message||'')?' Firestore document size limit reached; shorten the course package and keep images as separate uploads.':'';
+   console.error('ShambaVet course package import failed:',e);
+   setNotice('Course import failed: '+(e?.message||'Unknown error')+detail);
   }finally{setSaving(false)}
  };
  const saveCourse=async()=>{if(!courseForm.title.trim()||!courseForm.summary.trim())return setNotice('Enter a course title and a clear course description.');setSaving(true);try{const data={...courseForm,title:courseForm.title.trim(),summary:courseForm.summary.trim(),updatedAt:serverTimestamp()};if(selectedId){await updateDoc(doc(db,'academyCourses',selectedId),data);setNotice('Course details saved.')}else{const ref=await addDoc(collection(db,'academyCourses'),{...data,modules:[],status:'draft',createdBy:auth.currentUser?.uid||'',createdAt:serverTimestamp()});setSelectedId(ref.id);setIsCreating(true);setNotice('Course created as a draft. Loading your new course workspace…');setActiveTab('overview')}}catch(e){setNotice('Could not save course: '+e.message)}finally{setSaving(false)}};
