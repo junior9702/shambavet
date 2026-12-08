@@ -1273,11 +1273,11 @@ function AcademyContentManager(){
     const assessmentSource=Array.isArray(m.quiz)?m.quiz:(Array.isArray(m.assessment)?m.assessment:(Array.isArray(m.assessment?.questions)?m.assessment.questions:(Array.isArray(m.questions)?m.questions:[])));
     const quiz=assessmentSource.map(q=>{
      const rawOptions=q?.options||q?.choices||q?.answers||[];
-     const options=Array.isArray(rawOptions)?rawOptions.map(x=>String(typeof x==='object'?(x.text||x.label||''):x||'').trim()):['a','b','c','d'].map(k=>String(rawOptions?.[k]??rawOptions?.[k.toUpperCase()]??'').trim());
+     const options=Array.isArray(rawOptions)?rawOptions.map(x=>String(typeof x==='object'?(x.text||x.label||x.option_text||x.optionText||''):x||'').trim()):['a','b','c','d'].map(k=>String(rawOptions?.[k]??rawOptions?.[k.toUpperCase()]??'').trim());
      let correct=q?.correctIndex??q?.answerIndex??q?.correctOptionIndex??q?.correctAnswer??q?.answer??0;
      if(typeof correct==='string'&&/^[A-D]$/i.test(correct.trim()))correct=correct.trim().toUpperCase().charCodeAt(0)-65;
      else if(typeof correct==='string'&&/^\d+$/.test(correct.trim()))correct=Number(correct);
-     return{question:String(q?.question||q?.prompt||q?.text||'').trim(),options,correctIndex:Number(correct),explanation:String(q?.explanation||q?.rationale||q?.feedback||'').trim()};
+     return{question:String(q?.question||q?.question_text||q?.questionText||q?.prompt||q?.text||'').trim(),options,correctIndex:Number(correct),explanation:String(q?.explanation||q?.rationale||q?.feedback||'').trim()};
     });
     const rawResources=Array.isArray(m.resources)?m.resources:(Array.isArray(m.references)?m.references:[]);
     const normalizedResources=rawResources.map(x=>typeof x==='string'?{name:'Learning resource',url:x.trim(),type:'link'}:{name:String(x?.name||x?.title||'Learning resource').trim(),url:String(x?.url||x?.link||'').trim(),type:String(x?.type||'link')});
@@ -1286,6 +1286,8 @@ function AcademyContentManager(){
     skippedInvalidResources+=normalizedResources.length-resources.length;
     const nestedModule=m.module&&typeof m.module==='object'?m.module:{};
     const moduleTitle=String(m.title||m.name||m.moduleTitle||m.module_title||m.moduleName||m.module_name||m.heading||m.label||m.topic||m.unit||m.chapter||nestedModule.title||nestedModule.name||m.details?.title||m.metadata?.title||rawLessons.find(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.heading||x.title||x.name||'').trim())?.heading||rawLessons.find(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.title||x.name||'').trim())?.title||('Module '+(i+1))).trim();
+    // Quiz-bank packages may contain no authored lesson text; create a useful revision section from their question bank.
+    if(!sections.length&&quiz.length){const revision=quiz.map((q,j)=>'Question '+(j+1)+': '+q.question+'\nOptions: '+q.options.map((o,k)=>String.fromCharCode(65+k)+'. '+o).join(' | ')+'\nCorrect answer: '+q.options[q.correctIndex]+'\nExplanation: '+q.explanation).join('\n\n');sections.push({heading:'Module revision and assessment guide',body:'This module was supplied as a structured question bank. Use these questions, answer choices and explanations as a guided revision activity before attempting the assessment.\n\n'+revision,images:[]});}
     if(!sections.length&&!resources.some(x=>/^https?:\/\//i.test(x.url)))throw new Error('Module '+(i+1)+' (“'+moduleTitle+'”) needs at least one lesson with written content or a valid resource link.');
     if(!quiz.length||quiz.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3||!q.explanation))throw new Error('Assessment error in module '+(i+1)+' (“'+moduleTitle+'”): every question needs a question, exactly four options, correctIndex 0–3 and an explanation.');
     sections.forEach(section=>section.images=section.images.filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)));
