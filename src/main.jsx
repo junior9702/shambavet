@@ -1249,10 +1249,13 @@ function AcademyContentManager(){
     try{parsed=parseAcademyPastedCourse(source);}
     catch(textError){throw new Error('Could not read this course package as JSON or supported structured text. JSON detail: '+jsonError.message);}
    }
-   const course=parsed.course&&typeof parsed.course==='object'?parsed.course:parsed;
-   const rawModules=Array.isArray(parsed.modules)?parsed.modules:(Array.isArray(course.modules)?course.modules:(Array.isArray(parsed.curriculum)?parsed.curriculum:[]));
-   const title=String(course.title||course.courseTitle||course.name||'').trim();
-   const summary=String(course.summary||course.description||course.overview||course.objectives||'').trim();
+   // Accept common course-package wrappers and field-name variants from AI-generated JSON.
+   const payload=parsed.data&&typeof parsed.data==='object'?parsed.data:parsed;
+   const courseCandidates=[payload.course,payload.courseDetails,payload.courseInfo,payload.metadata,parsed.course,parsed.courseDetails,parsed.courseInfo,parsed.metadata,payload,parsed].filter(x=>x&&typeof x==='object'&&!Array.isArray(x));
+   const course=courseCandidates.find(x=>String(x.title||x.courseTitle||x.course_title||x.name||x.courseName||x.course_name||x.heading||'').trim())||courseCandidates[0]||{};
+   const rawModules=Array.isArray(payload.modules)?payload.modules:(Array.isArray(parsed.modules)?parsed.modules:(Array.isArray(course.modules)?course.modules:(Array.isArray(payload.curriculum)?payload.curriculum:(Array.isArray(parsed.curriculum)?parsed.curriculum:[]))));
+   const title=String(course.title||course.courseTitle||course.course_title||course.name||course.courseName||course.course_name||course.heading||payload.courseTitle||payload.course_title||parsed.courseTitle||parsed.course_title||'').trim();
+   const summary=String(course.summary||course.description||course.overview||course.objectives||course.introduction||payload.description||payload.summary||parsed.description||parsed.summary||'').trim();
    if(!title)throw new Error('Course title is missing. Add title to the course details.');
    if(!summary)throw new Error('Course description is missing. Add summary or description to the course details.');
    if(!rawModules.length)throw new Error('No modules found. Add a modules array containing the complete course.');
