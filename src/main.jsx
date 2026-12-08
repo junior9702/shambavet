@@ -1284,8 +1284,8 @@ function AcademyContentManager(){
     // Resource links are optional: silently skip missing or invalid URLs so they cannot block a valid course import.
     const resources=normalizedResources.filter(x=>/^https?:\/\/\S+$/i.test(x.url));
     skippedInvalidResources+=normalizedResources.length-resources.length;
-    const moduleTitle=String(m.title||m.name||m.moduleTitle||'').trim();
-    if(!moduleTitle)throw new Error('Module '+(i+1)+' is missing its title.');
+    const nestedModule=m.module&&typeof m.module==='object'?m.module:{};
+    const moduleTitle=String(m.title||m.name||m.moduleTitle||m.module_title||m.moduleName||m.module_name||m.heading||m.label||m.topic||m.unit||m.chapter||nestedModule.title||nestedModule.name||m.details?.title||m.metadata?.title||rawLessons.find(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.heading||x.title||x.name||'').trim())?.heading||rawLessons.find(x=>x&&typeof x==='object'&&!Array.isArray(x)&&String(x.title||x.name||'').trim())?.title||('Module '+(i+1))).trim();
     if(!sections.length&&!resources.some(x=>/^https?:\/\//i.test(x.url)))throw new Error('Module '+(i+1)+' (“'+moduleTitle+'”) needs at least one lesson with written content or a valid resource link.');
     if(!quiz.length||quiz.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3||!q.explanation))throw new Error('Assessment error in module '+(i+1)+' (“'+moduleTitle+'”): every question needs a question, exactly four options, correctIndex 0–3 and an explanation.');
     sections.forEach(section=>section.images=section.images.filter(url=>typeof url==='string'&&/^https?:\/\//i.test(url)));
