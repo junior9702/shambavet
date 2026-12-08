@@ -54,14 +54,14 @@ function renderAcademyNote(note){
 }
 function academyModuleForFirestore(module){return {...module,sections:(module.sections||[]).map(s=>({heading:String(s[0]||''),body:String(s[1]||''),images:Array.isArray(s[2]?.images)?s[2].images:[]})),quiz:(module.quiz||[]).map(q=>({question:String(q[0]||''),options:{a:String(q[1]?.[0]||''),b:String(q[1]?.[1]||''),c:String(q[1]?.[2]||''),d:String(q[1]?.[3]||'')},correctIndex:Number(q[2]||0),explanation:String(q[3]||'')})),resources:(module.resources||[]).map(r=>({...r}))}}
 function parseAcademyPastedCourse(source){
- const raw=String(source||'').replace(/\\r/g,'').trim();
- const courseTitle=raw.match(/^Course Title\\s*:\\s*(.+)$/im)?.[1]?.trim()||'';
- const category=raw.match(/^Course Category\\s*:\\s*(.+)$/im)?.[1]?.trim()||'Livestock';
- const level=raw.match(/^Course Level\\s*:\\s*(.+)$/im)?.[1]?.trim()||'Beginner';
- const chunks=raw.split(/(?=^MODULE\\s+\\d+\\s*$)/im).filter(x=>/^\\s*MODULE\\s+\\d+/i.test(x));
+ const raw=String(source||'').replace(/\r/g,'').trim();
+ const courseTitle=raw.match(/^Course Title\s*:\s*(.+)$/im)?.[1]?.trim()||'';
+ const category=raw.match(/^Course Category\s*:\s*(.+)$/im)?.[1]?.trim()||'Livestock';
+ const level=raw.match(/^Course Level\s*:\s*(.+)$/im)?.[1]?.trim()||'Beginner';
+ const chunks=raw.split(/(?=^MODULE\s+\d+\s*$)/im).filter(x=>/^\s*MODULE\s+\d+/i.test(x));
  if(!courseTitle||!chunks.length)throw new Error('For plain-text course import, include “Course Title:” and a separate “MODULE 1” heading for each module.');
  const modules=chunks.map((chunk,i)=>{const parsed=parseAcademyPastedNotes(chunk);return{title:parsed.title,sections:parsed.sections,task:parsed.task,quiz:parsed.quiz};});
- return{course:{title:courseTitle,category,level,summary:raw.match(/^Course Description\\s*:\\s*(.+)$/im)?.[1]?.trim()||('Complete '+courseTitle+' learning programme with '+modules.length+' modules and practical learning notes.')},modules};
+ return{course:{title:courseTitle,category,level,summary:raw.match(/^Course Description\s*:\s*(.+)$/im)?.[1]?.trim()||('Complete '+courseTitle+' learning programme with '+modules.length+' modules and practical learning notes.')},modules};
 }
 function parseAcademyPastedNotes(source){
  const text=String(source||'').replace(/\r/g,'').trim();
