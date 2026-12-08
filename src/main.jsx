@@ -41,7 +41,14 @@ function renderAcademyNote(note){
   if(lines.every(line=>/^\s*\d+[.)]\s+/.test(line)))return <ol className="learningNoteList learningNoteOrdered" key={index}>{lines.map((line,i)=><li key={i}>{inline(line.replace(/^\s*\d+[.)]\s+/,''))}</li>)}</ol>;
   if(lines.every(line=>/^\s*>\s?/.test(line)))return <blockquote className="learningNoteQuote" key={index}>{lines.map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{inline(line.replace(/^\s*>\s?/,''))}</React.Fragment>)}</blockquote>;
   const first=lines[0]||'';
-  if(first.length>3&&first===first.toUpperCase()&&/[A-Z]/.test(first)&&first.length<100)return <h5 className="learningNoteSubheading" key={index}>{lines.map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{inline(line)}</React.Fragment>)}</h5>;
+  if(first.length>3&&first===first.toUpperCase()&&/[A-Z]/.test(first)&&first.length<100){
+   const rest=lines.slice(1);
+   const title=<h5 className="learningNoteSubheading" key={index+'-title'}>{inline(first)}</h5>;
+   if(!rest.length)return title;
+   if(rest.every(line=>/^\\s*\\d+[.)]\\s+/.test(line)))return <React.Fragment key={index}>{title}<ol className="learningNoteList learningNoteOrdered">{rest.map((line,i)=><li key={i}>{inline(line.replace(/^\\s*\\d+[.)]\\s+/,''))}</li>)}</ol></React.Fragment>;
+   if(rest.every(line=>/^\\s*[-*•]\\s+/.test(line)))return <React.Fragment key={index}>{title}<ul className="learningNoteList">{rest.map((line,i)=><li key={i}>{inline(line.replace(/^\\s*[-*•]\\s+/,''))}</li>)}</ul></React.Fragment>;
+   return <React.Fragment key={index}>{title}<p>{rest.map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{inline(line)}</React.Fragment>)}</p></React.Fragment>;
+  }
   return <p key={index}>{lines.map((line,i)=><React.Fragment key={i}>{i>0&&<br/>}{inline(line)}</React.Fragment>)}</p>;
  })}</div>
 }
