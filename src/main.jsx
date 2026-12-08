@@ -1255,10 +1255,11 @@ function AcademyContentManager(){
    const course=courseCandidates.find(x=>String(x.title||x.courseTitle||x.course_title||x.name||x.courseName||x.course_name||x.heading||'').trim())||courseCandidates[0]||{};
    const rawModules=Array.isArray(rootPackage.modules)?rootPackage.modules:(Array.isArray(parsed.modules)?parsed.modules:(Array.isArray(course.modules)?course.modules:(Array.isArray(rootPackage.curriculum)?rootPackage.curriculum:(Array.isArray(parsed.curriculum)?parsed.curriculum:[]))));
    const title=String(course.title||course.courseTitle||course.course_title||course.name||course.courseName||course.course_name||course.heading||rootPackage.courseTitle||rootPackage.course_title||parsed.courseTitle||parsed.course_title||((file?.name||'').replace(/\\.json$/i,'').replace(/[_-]+/g,' ').trim())||'').trim();
-   const summary=String(course.summary||course.description||course.overview||course.objectives||course.introduction||rootPackage.description||rootPackage.summary||parsed.description||parsed.summary||'').trim();
-   if(!title)throw new Error('Course title is missing. Add title to the course details.');
-   if(!summary)throw new Error('Course description is missing. Add summary or description to the course details.');
+   const suppliedSummary=String(course.summary||course.description||course.overview||course.objectives||course.introduction||course.courseDescription||course.course_description||rootPackage.description||rootPackage.summary||rootPackage.overview||rootPackage.courseDescription||rootPackage.course_description||parsed.description||parsed.summary||parsed.overview||'').trim();
+   if(!title)throw new Error('Course title is missing. Add a title field to the course details or use a descriptive JSON filename.');
    if(!rawModules.length)throw new Error('No modules found. Add a modules array containing the complete course.');
+   // A course description is helpful but optional in imported packages. Generate a useful draft summary when omitted.
+   const summary=suppliedSummary||('A structured learning course on '+title+' covering '+rawModules.length+' module'+(rawModules.length===1?'':'s')+'. Includes lesson notes, practical learning activities and assessments.');
    let skippedInvalidResources=0;
    const modules=rawModules.map((m,i)=>{
     if(!m||typeof m!=='object')throw new Error('Module '+(i+1)+' must be an object.');
